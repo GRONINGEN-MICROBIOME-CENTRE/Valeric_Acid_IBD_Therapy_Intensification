@@ -26,7 +26,8 @@ scfa <- read_csv(
   file.path(input_dir, "SCFA_log2.csv"),
   show_col_types = FALSE
 )
-analysis_data <- inner_join(metadata, scfa, by = "ResearchID")
+analysis_data <- inner_join(metadata, scfa, by = "ResearchID") %>%
+  mutate(diagnosis_at_sampling = factor(diagnosis_at_sampling))
 
 outcomes <- tibble::tribble(
   ~outcome, ~outcome_label, ~time_variable, ~event_variable,
@@ -51,8 +52,6 @@ scfa_lookup <- tibble(
 adjustment_variables <- c(
   "diagnosis_at_sampling",
   "age_at_sampling",
-  "Sex",
-  "BMI_at_sampling",
   "resection_prior_sampling",
   "ActiveDisease_at_sampling",
   "clinical_BowelMovementADayDef"
@@ -150,7 +149,10 @@ for (outcome_index in seq_len(nrow(outcomes))) {
       CI_low = continuous_summary$conf.int[1, "lower .95"],
       CI_high = continuous_summary$conf.int[1, "upper .95"],
       p_value = continuous_summary$coefficients[1, "Pr(>|z|)"],
-      adjustment_set = paste(adjustment_variables, collapse = "; ")
+      adjustment_set = paste(
+        "Age at sampling, IBD subtype (categorical), prior intestinal resection,",
+        "disease activity at sampling, and bowel-movement frequency"
+      )
     )
 
     row_index <- row_index + 1L
@@ -208,7 +210,10 @@ write_csv(
   file.path(output_dir, "S3B_SCFA_continuous_adjusted_Cox.csv")
 )
 
-message("Supplementary Table S3 written to: ", workbook_path)
+writexl::write_xlsx(
+  list(S3_continuous_adjusted_Cox = s3b),
+  file.path(output_dir, "Supplementary_Table_S3_continuous_SCFA_Cox.xlsx")
+)
 
 write_csv(s3a, file.path(output_dir, 'Supplementary_Table_S2_KM_median_stratified_SCFA.csv'))
 write_csv(s3b, file.path(output_dir, 'Supplementary_Table_S3_continuous_SCFA_Cox.csv'))
